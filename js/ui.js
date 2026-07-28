@@ -234,6 +234,14 @@ function officialLink(text, href) {
 
 function appendEarthquakeAlert(container, alert) {
     const article = document.createElement("article");
+    const overview = document.createElement("div");
+    const details = document.createElement("details");
+    const detailsSummary = createTextElement(
+        "summary",
+        "",
+        "観測地点・安全行動を見る"
+    );
+    const detailsBody = document.createElement("div");
     const title = createTextElement(
         "h2",
         "",
@@ -261,6 +269,9 @@ function appendEarthquakeAlert(container, alert) {
 
     article.className =
         `status-alert earthquake-alert scale-${alert.maxScale}`;
+    overview.className = "alert-overview";
+    details.className = "alert-details";
+    detailsBody.className = "alert-details-body";
     links.className = "status-links";
     links.append(
         officialLink(
@@ -268,10 +279,10 @@ function appendEarthquakeAlert(container, alert) {
             "https://www.jma.go.jp/bosai/map.html#contents=earthquake_map"
         )
     );
-    article.append(title, place, meta, retention);
+    overview.append(title, place, meta, retention);
 
     if (alert.areas.length > 0) {
-        article.append(
+        detailsBody.append(
             createTextElement(
                 "p",
                 "alert-areas",
@@ -280,7 +291,9 @@ function appendEarthquakeAlert(container, alert) {
         );
     }
 
-    article.append(action, links);
+    detailsBody.append(action, links);
+    details.append(detailsSummary, detailsBody);
+    article.append(overview, details);
     container.append(article);
 }
 
@@ -560,10 +573,18 @@ function scrollToCard(id) {
     const card = earthquakeCards.get(String(id));
     if (!card) return;
 
-    card.scrollIntoView({
+    const list = document.getElementById("earthquake-list");
+    const listRect = list.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const centeredTop =
+        list.scrollTop +
+        cardRect.top -
+        listRect.top -
+        (list.clientHeight - cardRect.height) / 2;
+
+    list.scrollTo({
+        top: Math.max(0, centeredTop),
         behavior: preferredScrollBehavior(),
-        block: "center",
-        inline: "nearest"
     });
     selectCard(card);
 }
