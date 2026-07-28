@@ -1,4 +1,4 @@
-const DISPLAY_EARTHQUAKE_LIMIT = 50;
+const DISPLAY_EARTHQUAKE_LIMIT = 25;
 
 function formatDateTime(date) {
     const yyyy = date.getFullYear();

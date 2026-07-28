@@ -49,8 +49,8 @@ vm.runInContext(readFileSync("js/api.js", "utf8"), uiContext);
 vm.runInContext(readFileSync("js/ui.js", "utf8"), uiContext);
 assert.equal(
     vm.runInContext("DISPLAY_EARTHQUAKE_LIMIT", uiContext),
-    50,
-    "直近の地震は最大50件表示する"
+    25,
+    "直近の地震は最大25件表示する"
 );
 
 uiContext.cachedEarthquakes = [{ id: "cached-quake" }];

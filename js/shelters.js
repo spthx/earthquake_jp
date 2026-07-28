@@ -149,6 +149,7 @@ function renderShelters(shelters, latitude, longitude) {
     const fragment = document.createDocumentFragment();
 
     results.hidden = false;
+    results.open = false;
     count.textContent = `${shelters.length}件`;
 
     if (shelters.length === 0) {
@@ -224,15 +225,23 @@ function renderShelters(shelters, latitude, longitude) {
     map.setView([latitude, longitude], 14);
 }
 
+function showLocationStatus(message, state = "") {
+    const status = document.getElementById("location-status");
+
+    status.hidden = false;
+    status.textContent = message;
+    status.classList.toggle("is-error", state === "error");
+    status.classList.toggle("is-success", state === "success");
+}
+
 async function loadNearbyShelters(position) {
     const button = document.getElementById("locate-button");
-    const status = document.getElementById("location-status");
     const latitude = Number(position.coords.latitude);
     const longitude = Number(position.coords.longitude);
 
     button.disabled = true;
     button.textContent = "避難場所を検索中…";
-    status.textContent = "国土地理院の指定緊急避難場所データを確認しています。";
+    showLocationStatus("国土地理院の指定緊急避難場所データを確認しています。");
 
     try {
         const tileResults = await Promise.all(
@@ -241,8 +250,10 @@ async function loadNearbyShelters(position) {
         const shelters = normalizeShelters(tileResults, latitude, longitude);
 
         renderShelters(shelters, latitude, longitude);
-        status.textContent =
-            "現在地は保存していません。開設状況・避難経路は自治体の案内も確認してください。";
+        showLocationStatus(
+            "現在地は保存していません。避難場所の一覧は下の見出しから開けます。",
+            "success"
+        );
     } finally {
         button.disabled = false;
         button.textContent = "現在地と避難場所";
@@ -250,25 +261,28 @@ async function loadNearbyShelters(position) {
 }
 
 function handleGeolocationError(error) {
-    const status = document.getElementById("location-status");
     const messages = {
         1: "位置情報の利用が許可されていません。端末の設定をご確認ください。",
         2: "現在地を取得できませんでした。電波状況を確認して再度お試しください。",
         3: "現在地の取得がタイムアウトしました。もう一度お試しください。"
     };
 
-    status.textContent = messages[error?.code] ?? "現在地を取得できませんでした。";
+    showLocationStatus(
+        messages[error?.code] ?? "現在地を取得できませんでした。",
+        "error"
+    );
 }
 
 function requestNearbyShelters() {
-    const status = document.getElementById("location-status");
-
     if (!navigator.geolocation) {
-        status.textContent = "このブラウザでは位置情報を利用できません。";
+        showLocationStatus(
+            "このブラウザでは位置情報を利用できません。",
+            "error"
+        );
         return;
     }
 
-    status.textContent = "現在地を確認しています…";
+    showLocationStatus("現在地を確認しています…");
     navigator.geolocation.getCurrentPosition(
         loadNearbyShelters,
         handleGeolocationError,
