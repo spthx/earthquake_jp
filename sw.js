@@ -1,4 +1,4 @@
-const CACHE_NAME = "quake-watch-v9";
+const CACHE_NAME = "quake-watch-v10";
 const APP_SHELL = [
     "./",
     "./index.html",
