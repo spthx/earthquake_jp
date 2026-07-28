@@ -2,6 +2,7 @@ let map;
 let markerLayer;
 let highlightCircle;
 let highlightAnimationFrame;
+const earthquakeMarkers = new Map();
 
 function initMap() {
     const mapElement = document.getElementById("map");
@@ -34,22 +35,28 @@ function markerColorClass(magnitude) {
     return "green";
 }
 
-function createMarkerIcon(magnitude) {
+function createMarkerIcon(magnitude, displayNumber) {
     const color = markerColorClass(magnitude);
+    const markerElement = document.createElement("span");
+
+    markerElement.className = `quake-marker quake-marker--${color}`;
+    markerElement.setAttribute("aria-hidden", "true");
+    markerElement.textContent = String(displayNumber);
 
     return L.divIcon({
         className: "",
-        html: `<span class="quake-marker quake-marker--${color}" aria-hidden="true"></span>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-        popupAnchor: [0, -12]
+        html: markerElement,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -16]
     });
 }
 
-function createPopupContent(earthquake) {
+function createPopupContent(earthquake, displayNumber) {
     const quake = earthquake.earthquake ?? {};
     const hypocenter = quake.hypocenter ?? {};
     const wrapper = document.createElement("div");
+    const index = document.createElement("span");
     const title = document.createElement("strong");
     const magnitude = document.createElement("span");
     const scale = document.createElement("span");
@@ -57,6 +64,8 @@ function createPopupContent(earthquake) {
     const time = document.createElement("span");
 
     wrapper.className = "popup-content";
+    index.className = "popup-index";
+    index.textContent = `地震カード #${String(displayNumber).padStart(2, "0")}`;
     title.textContent = hypocenter.name || "震源地不明";
     magnitude.textContent =
         `マグニチュード ${Number(hypocenter.magnitude) >= 0 ? hypocenter.magnitude : "不明"}`;
@@ -67,7 +76,7 @@ function createPopupContent(earthquake) {
             : "深さ 不明";
     time.textContent = formatTimeNoSeconds(quake.time);
 
-    wrapper.append(title, magnitude, scale, depth, time);
+    wrapper.append(index, title, magnitude, scale, depth, time);
     return wrapper;
 }
 
@@ -75,25 +84,61 @@ function addMarkers(earthquakes) {
     if (!markerLayer || !Array.isArray(earthquakes)) return;
 
     markerLayer.clearLayers();
+    earthquakeMarkers.clear();
 
-    earthquakes.forEach((earthquake) => {
+    earthquakes.forEach((earthquake, index) => {
         const hypocenter = earthquake.earthquake?.hypocenter;
         const latitude = Number(hypocenter?.latitude);
         const longitude = Number(hypocenter?.longitude);
+        const displayNumber = index + 1;
 
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
+        const markerLabel =
+            `地図番号${displayNumber} ${hypocenter?.name || "震源地不明"}`;
         const marker = L.marker([latitude, longitude], {
-            icon: createMarkerIcon(hypocenter.magnitude)
+            icon: createMarkerIcon(hypocenter.magnitude, displayNumber),
+            title: markerLabel,
+            alt: markerLabel
         })
             .addTo(markerLayer)
-            .bindPopup(createPopupContent(earthquake));
+            .bindPopup(createPopupContent(earthquake, displayNumber));
+
+        if (earthquake.id != null) {
+            earthquakeMarkers.set(String(earthquake.id), marker);
+        }
 
         marker.on("click", () => {
             highlightLocation(latitude, longitude);
             scrollToCard(earthquake.id);
         });
     });
+}
+
+function preferredScrollBehavior() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth";
+}
+
+function scrollToMapPanel() {
+    const panel = document.querySelector(".map-panel");
+    if (!panel) return;
+
+    panel.scrollIntoView({
+        behavior: preferredScrollBehavior(),
+        block: "start",
+        inline: "nearest"
+    });
+
+    window.setTimeout(() => map?.invalidateSize(), 350);
+}
+
+function focusEarthquakeOnMap(id, latitude, longitude) {
+    moveToLocation(latitude, longitude);
+    highlightLocation(latitude, longitude);
+    earthquakeMarkers.get(String(id))?.openPopup();
+    scrollToMapPanel();
 }
 
 function moveToLocation(latitude, longitude, zoom = 7) {

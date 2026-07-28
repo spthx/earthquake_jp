@@ -21,15 +21,34 @@ function setLoading(isLoading) {
     const list = document.getElementById("earthquake-list");
 
     button.disabled = isLoading;
-    button.textContent = isLoading ? "更新中…" : "最新情報に更新";
+    button.textContent = isLoading ? "更新中…" : "↻ 最新情報に更新";
     list.setAttribute("aria-busy", String(isLoading));
+}
+
+function setConnectionState(state) {
+    const pill = document.getElementById("connection-status");
+    const dot = document.createElement("span");
+    const labels = {
+        online: "オンライン",
+        unstable: "接続不安定",
+        offline: "オフライン"
+    };
+
+    pill.classList.toggle("is-offline", state !== "online");
+    pill.replaceChildren(dot, document.createTextNode(labels[state] ?? labels.offline));
+}
+
+function cacheDisplayTime(cache) {
+    return cache?.savedAt ? new Date(cache.savedAt) : null;
 }
 
 async function reloadEarthquake({ silent = false } = {}) {
     activeRequest?.abort();
-    activeRequest = new AbortController();
+    const controller = new AbortController();
+    activeRequest = controller;
 
     const currentRequest = ++requestSequence;
+    const cached = readHazardDataCache();
     setLoading(true);
 
     if (!silent) {
@@ -38,44 +57,62 @@ async function reloadEarthquake({ silent = false } = {}) {
 
     try {
         const [earthquakeResult, tsunamiResult] = await Promise.allSettled([
-            fetchEarthquakeData(activeRequest.signal),
-            fetchTsunamiData(activeRequest.signal)
+            fetchEarthquakeData(controller.signal),
+            fetchTsunamiData(controller.signal)
         ]);
 
-        if (currentRequest !== requestSequence || activeRequest.signal.aborted) return;
+        if (currentRequest !== requestSequence || controller.signal.aborted) return;
 
         const earthquakeSucceeded = earthquakeResult.status === "fulfilled";
         const tsunamiSucceeded = tsunamiResult.status === "fulfilled";
-        const tsunamiReports = tsunamiSucceeded ? tsunamiResult.value : null;
+        const freshEarthquakes = earthquakeSucceeded
+            ? deduplicateEarthquakes(earthquakeResult.value)
+            : null;
+        const freshTsunami = tsunamiSucceeded ? tsunamiResult.value : null;
+        const earthquakes = freshEarthquakes ?? cached?.earthquakes ?? null;
+        const tsunamiReports = freshTsunami ?? cached?.tsunamiReports ?? null;
+        const usingCachedEarthquakes = !earthquakeSucceeded && Array.isArray(earthquakes);
 
-        if (earthquakeSucceeded) {
-            const data = deduplicateEarthquakes(earthquakeResult.value);
-            const visibleData = data.slice(0, 20);
+        if (earthquakeSucceeded || tsunamiSucceeded) {
+            writeHazardDataCache(
+                freshEarthquakes ?? cached?.earthquakes ?? [],
+                freshTsunami ?? cached?.tsunamiReports ?? []
+            );
+        }
 
-            updateStatusBar(data, tsunamiReports, {
-                tsunamiError: !tsunamiSucceeded
-            });
+        updateStatusBar(earthquakes, tsunamiReports, {
+            earthquakeError: !earthquakeSucceeded,
+            tsunamiError: !tsunamiSucceeded,
+            cachedAt: usingCachedEarthquakes ? cached.savedAt : undefined
+        });
+
+        if (Array.isArray(earthquakes)) {
+            const visibleData = earthquakes.slice(0, DISPLAY_EARTHQUAKE_LIMIT);
             renderEarthquakeList(visibleData);
             addMarkers(visibleData);
 
-            lastSuccessfulUpdate = new Date();
-            updateLastUpdateTime(lastSuccessfulUpdate);
-            document.getElementById("data-summary").textContent =
-                `最新の地震情報を${visibleData.length}件表示`;
-        } else {
-            updateStatusBar(null, tsunamiReports, {
-                earthquakeError: true,
-                tsunamiError: !tsunamiSucceeded
-            });
-
-            if (!lastSuccessfulUpdate) {
-                showListMessage("地震情報を取得できませんでした");
+            if (earthquakeSucceeded) {
+                lastSuccessfulUpdate = new Date();
+                updateLastUpdateTime(lastSuccessfulUpdate);
                 document.getElementById("data-summary").textContent =
-                    "情報を取得できませんでした";
+                    `最新の地震情報を${visibleData.length}件表示`;
+                await notifyNewSignificantEarthquakes(earthquakes);
             } else {
+                const savedAt = cacheDisplayTime(cached);
+                if (savedAt) updateLastUpdateTime(savedAt);
                 document.getElementById("data-summary").textContent =
-                    "前回取得した情報を表示";
+                    `保存済みの地震情報を${visibleData.length}件表示`;
             }
+        } else {
+            showListMessage("地震情報を取得できませんでした");
+            document.getElementById("data-summary").textContent =
+                "情報を取得できませんでした";
+        }
+
+        if (earthquakeSucceeded && tsunamiSucceeded) {
+            setConnectionState("online");
+        } else {
+            setConnectionState(navigator.onLine ? "unstable" : "offline");
         }
     } finally {
         if (currentRequest === requestSequence) {
@@ -96,15 +133,39 @@ function refreshWhenVisible() {
     }
 }
 
+function handleOffline() {
+    setConnectionState("offline");
+    const cached = readHazardDataCache();
+
+    if (cached) {
+        updateStatusBar(cached.earthquakes, cached.tsunamiReports, {
+            earthquakeError: true,
+            tsunamiError: true,
+            cachedAt: cached.savedAt
+        });
+    }
+}
+
+function registerOfflineSupport() {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(() => {
+            // 非対応環境でも通常のWebアプリとして動作を続ける。
+        });
+    }
+}
+
 updateClock();
+setConnectionState(navigator.onLine ? "online" : "offline");
 updateStatusBar(null, null, { loading: true });
 window.setInterval(updateClock, 1000);
 window.setInterval(refreshWhenVisible, AUTO_REFRESH_INTERVAL);
 
 document.addEventListener("visibilitychange", refreshWhenVisible);
 window.addEventListener("online", () => reloadEarthquake());
+window.addEventListener("offline", handleOffline);
 document
     .getElementById("refresh-button")
     .addEventListener("click", () => reloadEarthquake());
 
+registerOfflineSupport();
 reloadEarthquake({ silent: true });

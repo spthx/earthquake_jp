@@ -1,3 +1,5 @@
+const DISPLAY_EARTHQUAKE_LIMIT = 50;
+
 function formatDateTime(date) {
     const yyyy = date.getFullYear();
     const mm = String(date.getMonth() + 1).padStart(2, "0");

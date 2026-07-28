@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="QUAKE WATCH">
+  <defs>
+    <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#57e6ff"/>
+      <stop offset=".52" stop-color="#00a6ff"/>
+      <stop offset="1" stop-color="#ff4d67"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="27" fill="#07111f" stroke="url(#g)" stroke-width="2"/>
+  <circle cx="32" cy="32" r="20" fill="none" stroke="#57e6ff" stroke-opacity=".3" stroke-width="2"/>
+  <circle cx="32" cy="32" r="12" fill="none" stroke="#57e6ff" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M10 34h12l4-9 6 18 6-25 5 16h11" fill="none" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <circle cx="32" cy="32" r="3" fill="#fff"/>
+</svg>
