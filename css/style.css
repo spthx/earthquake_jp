@@ -1,281 +1,505 @@
-/* ==========================================
-    Earthquake Viewer JP - スマホ縦画面・固定＆潜り込みスクロール版
-========================================== */
-
-/* 1. Reset */
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
-/* 2. Base Layout (★ブラウザのスクロールを活かしてアドレスバーを細くする) */
-html, body {
+html,
+body {
     min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto; 
-    -webkit-overflow-scrolling: touch; /* iOSの滑らかな慣性スクロール */
+    -webkit-overflow-scrolling: touch;
 }
 
 body {
     font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
     background: #f4f7fb;
-    color: #333;
-    line-height: 1.4;
+    color: #24303a;
+    line-height: 1.5;
 }
 
-/* 3. Container */
-.container {
-    max-width: 500px;
+.app-shell {
+    width: min(100%, 500px);
     margin: 0 auto;
     padding: 10px;
-    position: relative;
-    /* 下部にiPhoneのホームバー対策の余白を確保 */
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
 }
 
-/* 4. Header (★画面上部に完全固定) */
 header {
-    position: fixed;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 20px);
-    max-width: 480px;
-    z-index: 100;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    background: #fff;
+    padding: 10px 12px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+}
 
+.brand {
+    min-width: 0;
+}
+
+.brand h1 {
+    font-size: 1.05rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.brand p {
+    margin-top: 3px;
+    font-size: 0.7rem;
+    color: #5f6b75;
+}
+
+.time-panels {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    text-align: right;
+}
+
+.time-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.time-label,
+#current-date,
+#last-update-date {
+    font-size: 0.62rem;
+    color: #66727c;
+}
+
+#current-time,
+#last-update-time {
+    color: #17212b;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+#status-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 6px;
+    color: #24303a;
+    background: #fff;
+    border: 1px solid #dce5ea;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.status-metric {
+    min-width: 0;
+    padding: 6px 8px;
+    background: #f1f6f3;
+    border: 1px solid #d9e8dd;
+    border-radius: 9px;
+    text-align: center;
+}
+
+.status-metric-label {
+    display: block;
+    color: #65716a;
+    font-size: 0.62rem;
+    font-weight: 700;
+}
+
+.status-metric-value {
+    display: block;
+    margin-top: 1px;
+    color: #195b2d;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.status-metric--warning {
+    background: #fff4d6;
+    border-color: #efc561;
+}
+
+.status-metric--warning .status-metric-label,
+.status-metric--warning .status-metric-value {
+    color: #704500;
+}
+
+.status-metric--danger {
+    background: #b71c1c;
+    border-color: #7f0000;
+}
+
+.status-metric--danger .status-metric-label,
+.status-metric--danger .status-metric-value {
+    color: #fff;
+}
+
+.status--loading .status-metric-value {
+    color: #56616a;
+}
+
+.emergency-links a:focus-visible,
+button:focus-visible,
+.earthquake-card:focus-visible {
+    outline: 3px solid #1565c0;
+    outline-offset: 2px;
+}
+
+.map-panel,
+.list-panel {
+    width: 100%;
+}
+
+.map-panel {
+    margin-top: 10px;
+}
+
+.list-panel {
+    margin-top: 10px;
+    padding: 10px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+}
+
+.list-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #ffffff;
-    padding: 10px 12px;
-    border-radius: 12px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    margin-bottom: 8px;
 }
 
-.header-title h1 {
-    font-size: 1.1rem;
-    margin-bottom: 2px;
+.list-heading h2 {
+    font-size: 1rem;
 }
 
-.header-title p {
-    font-size: 0.7rem;
-    color: #666;
+#result-count {
+    color: #5f6b74;
+    font-size: 0.75rem;
+    font-weight: 800;
 }
 
-/* Right Info Panel */
-.header-info {
-    text-align: right;
-    display: flex;
-    gap: 8px;
-}
-
-.info-block {
-    display: flex;
-    flex-direction: column;
-}
-
-.info-title {
-    font-size: 0.6rem;
-    color: #888;
-}
-
-#current-date, #last-update-date {
-    font-size: 0.6rem;
-    color: #666;
-}
-
-#current-time, #last-update-time {
-    font-size: 0.8rem;
-    font-weight: bold;
-    color: #222;
-}
-
-/* 5. Status Bar (★ヘッダーの下に完全固定) */
-#status-bar {
-    position: fixed;
-    top: 82px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 20px);
-    max-width: 480px;
-    z-index: 99;
-
-    background: #e8f5e9;
-    color: #2e7d32;
-    padding: 8px 10px;
-    border-radius: 10px;
-    font-weight: bold;
-    font-size: 0.8rem;
-}
-
-/* 6. Main Layout */
-.app-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-/* (★地図とモードボタンエリアをステータスバーの下に完全固定) */
-.app-left {
-    position: fixed;
-    top: 128px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 20px);
-    max-width: 480px;
-    z-index: 98;
-    background: #f4f7fb; /* スクロールしてきたカードが隙間から透けないように背景と同化 */
-    padding-bottom: 5px;
-}
-
-/* (★リストを固定要素の下に潜り込ませるために巨大なマージンを空ける) */
-.app-right {
-    width: 100%;
-    background: #ffffff;
-    border-radius: 14px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.04);
-    padding: 10px;
-    margin-top: 465px; /* 上部の固定要素（ヘッダー〜地図）の合計高さ分の余白 */
-    position: relative;
-    z-index: 10;
-}
-
-/* 7. Map Area */
 #map {
+    display: block;
+    width: 100%;
     height: 280px;
-    background: #ddd;
-    border-radius: 14px;
     margin-bottom: 10px;
+    background: #d9e0e5;
+    border-radius: 14px;
 }
 
-/* 8. Mode Buttons */
-#mode-select {
+#map.map-unavailable {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #4a555d;
+    text-align: center;
 }
 
-button {
-    flex: 1;
+#refresh-button {
+    width: 100%;
     padding: 12px;
-    border: none;
+    color: #17212b;
+    background: #fff;
+    border: 0;
     border-radius: 10px;
-    background: #ffffff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     cursor: pointer;
-    font-weight: bold;
+    font: inherit;
     font-size: 0.85rem;
-    transition: 0.2s;
+    font-weight: 800;
+    transition: transform 0.15s, opacity 0.15s;
 }
 
-button:active {
+#refresh-button:active {
     transform: scale(0.98);
 }
 
-/* 9. Earthquake List (★独立スクロールは廃止し、bodyのスクロールに身を委ねる) */
+#refresh-button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.emergency-tools {
+    margin-top: 10px;
+    padding: 10px;
+    background: #eef5fb;
+    border: 1px solid #d0e3f2;
+    border-radius: 12px;
+}
+
+.emergency-tools h2 {
+    font-size: 0.9rem;
+}
+
+.emergency-tools p {
+    margin-top: 7px;
+    color: #53616b;
+    font-size: 0.7rem;
+}
+
+.emergency-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 7px;
+}
+
+.emergency-links a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 42px;
+    padding: 6px;
+    color: #0b4f8a;
+    background: #fff;
+    border: 1px solid #b8d6ec;
+    border-radius: 8px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
 #earthquake-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-/* 10. Earthquake Card Base */
 .earthquake-card {
-    background: #f8f9fa;
+    display: block;
+    width: 100%;
+    scroll-margin-top: 12px;
     padding: 12px;
-    border-radius: 12px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    background: #f8f9fa;
+    border: 0;
     border-left: 5px solid transparent;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
     cursor: pointer;
-    transition: 0.15s;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    transition: background 0.15s, transform 0.15s;
 }
 
-/* 選択（アクティブ）時のスタイル */
+.earthquake-card:active {
+    transform: scale(0.99);
+}
+
 .earthquake-card.active {
     background: #e3f2fd !important;
-    border-left-color: #2196f3 !important;
+    border-left-color: #1976d2 !important;
 }
 
-/* 震度別の左線と背景色 */
 .earthquake-card.low {
-    border-left-color: #4caf50;
-}
-.earthquake-card.warn {
-    border-left-color: #ffb300;
-    background: #fffbe6;
-}
-.earthquake-card.mid {
-    border-left-color: #ff5722;
-    background: #fff3e0;
-}
-.earthquake-card.high {
-    border-left-color: #c62828;
-    background: #ffe5e5;
-    font-weight: bold;
+    border-left-color: #43a047;
 }
 
-/* 11. Card Internal Layout */
+.earthquake-card.warn {
+    background: #fffbe6;
+    border-left-color: #ffb300;
+}
+
+.earthquake-card.mid {
+    background: #fff3e0;
+    border-left-color: #ef6c00;
+}
+
+.earthquake-card.high {
+    background: #ffebee;
+    border-left-color: #c62828;
+    font-weight: 700;
+}
+
+.earthquake-card.critical {
+    color: #fff;
+    background: #b71c1c;
+    border-left-color: #5f0000;
+    font-weight: 800;
+}
+
+.earthquake-card.critical .scale-label,
+.earthquake-card.critical .card-location,
+.earthquake-card.critical .card-depth,
+.earthquake-card.critical .card-time,
+.earthquake-card.critical .card-mag {
+    color: #fff;
+}
+
 .card-header {
     display: flex;
+    gap: 8px;
     justify-content: space-between;
     align-items: flex-start;
 }
 
 .card-title {
-    font-size: 14px;
-    font-weight: bold;
-    line-height: 1.3;
+    min-width: 0;
+    font-size: 0.88rem;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
 .card-scale-box {
+    flex: 0 0 auto;
+    min-width: 48px;
     text-align: center;
-    min-width: 45px;
 }
 
 .scale-label {
-    font-size: 9px;
-    color: #666;
+    color: #5d6871;
+    font-size: 0.58rem;
 }
 
 .scale-value {
-    font-size: 20px;
-    font-weight: bold;
+    font-size: 1.25rem;
+    font-weight: 900;
     line-height: 1;
 }
 
-.card-row {
+.card-row,
+.card-footer {
     display: flex;
+    gap: 8px;
     justify-content: space-between;
     align-items: center;
-    margin-top: 4px;
-    font-size: 0.8rem;
+    margin-top: 5px;
+}
+
+.card-row {
+    font-size: 0.78rem;
 }
 
 .card-location {
-    flex: 1;
-    margin-right: 8px;
-    color: #555;
+    min-width: 0;
+    color: #4f5b64;
+    overflow-wrap: anywhere;
 }
 
 .card-depth {
+    flex: 0 0 auto;
+    color: #5f6b74;
     white-space: nowrap;
-    color: #666;
-}
-
-.card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 4px;
 }
 
 .card-time {
-    color: #888;
-    font-size: 11px;
+    color: #66727c;
+    font-size: 0.7rem;
 }
 
 .card-mag {
-    font-weight: bold;
-    color: #444;
-    font-size: 12px;
+    color: #36424b;
+    font-size: 0.75rem;
+    font-weight: 800;
+}
+
+.list-message {
+    padding: 20px 10px;
+    color: #5f6b74;
+    font-size: 0.82rem;
+    text-align: center;
+}
+
+.popup-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 150px;
+}
+
+.quake-marker {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.quake-marker--green {
+    background: #2e7d32;
+}
+
+.quake-marker--gray {
+    background: #607d8b;
+}
+
+.quake-marker--yellow {
+    background: #f9a825;
+}
+
+.quake-marker--orange {
+    background: #ef6c00;
+}
+
+.quake-marker--red {
+    background: #c62828;
+}
+
+.quake-marker--purple {
+    background: #6a1b9a;
+}
+
+.card-tsunami {
+    margin-top: 7px;
+    padding: 5px 7px;
+    color: #8a2d13;
+    background: #fff3e0;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+@media (max-width: 420px) {
+    .app-shell {
+        padding: 8px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+
+    header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .time-panels {
+        justify-content: space-between;
+        text-align: left;
+    }
+
+    .time-panel:last-child {
+        text-align: right;
+    }
+
+    .emergency-links {
+        grid-template-columns: 1fr;
+    }
+
+    .emergency-links a {
+        min-height: 38px;
+        font-size: 0.75rem;
+    }
+
+    .card-row {
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
 }

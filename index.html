@@ -1,73 +1,92 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta
+        http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.tile.openstreetmap.org; connect-src 'self' https://api.p2pquake.net; object-src 'none'; base-uri 'none'; form-action 'none'"
+    >
 
-    <title>Earthquake Viewer</title>
+    <title>地震情報</title>
 
     <link rel="stylesheet" href="css/style.css">
-
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""
+    >
 </head>
-
 <body>
-
-    <div class="container">
-
-        <header>
-            <div class="header-title">
-                <h1>🌎 Earthquake Viewer</h1>
-                <p>最新の地震情報を47件表示しています</p>
+    <main class="app-shell">
+        <header class="app-header">
+            <div class="brand">
+                <h1>地震情報</h1>
+                <p id="data-summary">最新情報を取得しています</p>
             </div>
 
-            <div class="header-info">
-                <div class="info-block">
-                    <span class="info-title">⏱️ 現在時刻</span>
+            <div class="time-panels" aria-label="時刻情報">
+                <div class="time-panel">
+                    <span class="time-label">現在時刻</span>
                     <span id="current-date">----/--/--</span>
-                    <span id="current-time">--:--:--</span>
+                    <strong id="current-time">--:--:--</strong>
                 </div>
-                <div class="info-block">
-                    <span class="info-title">🔄 最終更新</span>
+                <div class="time-panel">
+                    <span class="time-label">最終取得</span>
                     <span id="last-update-date">----/--/--</span>
-                    <span id="last-update-time">--:--:--</span>
+                    <strong id="last-update-time">--:--:--</strong>
                 </div>
             </div>
         </header>
 
-        <section id="status-bar">
-            🟢 現在、大きな地震情報はありません
+        <section
+            id="status-bar"
+            class="status status--loading"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+        >
+            地震情報を取得しています…
         </section>
 
-        <div class="app-body">
+        <section class="map-panel" aria-label="地震発生地点">
+            <div id="map"></div>
+            <button id="refresh-button" type="button">最新情報に更新</button>
+        </section>
 
-            <div class="app-left">
-                <section id="map-section">
-                    <div id="map"></div>
-                </section>
-
-                <section id="mode-select">
-                    <button id="refresh-button">
-                        🔄 最新情報に更新
-                    </button>
-                </section>
+        <nav class="emergency-tools" aria-label="災害時に役立つ公的情報">
+            <h2>防災情報</h2>
+            <div class="emergency-links">
+                <a href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map"
+                   target="_blank" rel="noopener noreferrer">気象庁の最新情報</a>
+                <a href="https://web1.gsi.go.jp/bousaichiri/hinanbasho.html"
+                   target="_blank" rel="noopener noreferrer">指定緊急避難場所</a>
+                <a href="https://www.bousai.go.jp/taisaku/hisaisyagyousei/seido.html"
+                   target="_blank" rel="noopener noreferrer">被災者支援制度</a>
             </div>
+            <p>避難先や支援情報は、お住まいの自治体の発表も確認してください。</p>
+        </nav>
 
-            <div class="app-right">
-                <section id="earthquake-list">
-                    </section>
+        <section class="list-panel" aria-labelledby="list-title">
+            <div class="list-heading">
+                <h2 id="list-title">地震一覧</h2>
+                <span id="result-count">取得中</span>
             </div>
+            <div id="earthquake-list" aria-busy="true"></div>
+        </section>
+    </main>
 
-        </div></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <script src="js/config.js"></script>
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""
+    ></script>
     <script src="js/utils.js"></script>
     <script src="js/api.js"></script>
     <script src="js/map.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/app.js"></script>
-
 </body>
-
 </html>

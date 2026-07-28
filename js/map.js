@@ -1,173 +1,160 @@
 let map;
-
-// 選択中の波紋
-let highlightCircle = null;
-
-// 波紋アニメーションのタイマー
-let highlightAnimation = null;
-
 let markerLayer;
+let highlightCircle;
+let highlightAnimationFrame;
 
-// ============================
-// マーカー表示
-// ============================
+function initMap() {
+    const mapElement = document.getElementById("map");
+
+    if (typeof L === "undefined") {
+        mapElement.classList.add("map-unavailable");
+        mapElement.textContent =
+            "地図を読み込めませんでした。下の地震一覧をご確認ください。";
+        return;
+    }
+
+    map = L.map("map", { zoomControl: true }).setView([36.2, 138], 5);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 18
+    }).addTo(map);
+
+    markerLayer = L.layerGroup().addTo(map);
+}
+
+function markerColorClass(magnitude) {
+    const value = Number(magnitude);
+
+    if (!Number.isFinite(value) || value < 0) return "gray";
+    if (value >= 7) return "purple";
+    if (value >= 6) return "red";
+    if (value >= 5) return "orange";
+    if (value >= 4) return "yellow";
+    return "green";
+}
+
+function createMarkerIcon(magnitude) {
+    const color = markerColorClass(magnitude);
+
+    return L.divIcon({
+        className: "",
+        html: `<span class="quake-marker quake-marker--${color}" aria-hidden="true"></span>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+        popupAnchor: [0, -12]
+    });
+}
+
+function createPopupContent(earthquake) {
+    const quake = earthquake.earthquake ?? {};
+    const hypocenter = quake.hypocenter ?? {};
+    const wrapper = document.createElement("div");
+    const title = document.createElement("strong");
+    const magnitude = document.createElement("span");
+    const scale = document.createElement("span");
+    const depth = document.createElement("span");
+    const time = document.createElement("span");
+
+    wrapper.className = "popup-content";
+    title.textContent = hypocenter.name || "震源地不明";
+    magnitude.textContent =
+        `マグニチュード ${Number(hypocenter.magnitude) >= 0 ? hypocenter.magnitude : "不明"}`;
+    scale.textContent = `最大震度 ${scaleToString(quake.maxScale)}`;
+    depth.textContent =
+        Number(hypocenter.depth) > 0
+            ? `深さ ${hypocenter.depth} km`
+            : "深さ 不明";
+    time.textContent = formatTimeNoSeconds(quake.time);
+
+    wrapper.append(title, magnitude, scale, depth, time);
+    return wrapper;
+}
+
 function addMarkers(earthquakes) {
+    if (!markerLayer || !Array.isArray(earthquakes)) return;
 
     markerLayer.clearLayers();
 
-    earthquakes.forEach(eq => {
+    earthquakes.forEach((earthquake) => {
+        const hypocenter = earthquake.earthquake?.hypocenter;
+        const latitude = Number(hypocenter?.latitude);
+        const longitude = Number(hypocenter?.longitude);
 
-        const hypo = eq.earthquake?.hypocenter;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
 
-        if (!hypo || hypo.latitude == null || hypo.longitude == null) return;
-
-        const lat = hypo.latitude;
-        const lng = hypo.longitude;
-
-        const name = hypo.name || "不明";
-        const mag = hypo.magnitude ?? "不明";
-        const depth = hypo.depth ?? "不明";
-
-        const scale = scaleToString(eq.earthquake?.maxScale);
-        const time = formatTimeNoSeconds(eq.earthquake.time);
-
-        const icon = getIconByMagnitude(mag);
-
-        const marker = L.marker([lat, lng], { icon })
+        const marker = L.marker([latitude, longitude], {
+            icon: createMarkerIcon(hypocenter.magnitude)
+        })
             .addTo(markerLayer)
-            .bindPopup(`
-                <b>📍 ${name}</b><br>
-                M${mag}<br>
-                最大震度 ${scale}<br>
-                深さ ${depth} km<br>
-                発生日時 ${time}
-            `);
+            .bindPopup(createPopupContent(earthquake));
 
-        // ★これが波形と連動の本体
         marker.on("click", () => {
-            highlightLocation(lat, lng);
-            scrollToCard(eq.id);
+            highlightLocation(latitude, longitude);
+            scrollToCard(earthquake.id);
         });
     });
 }
 
-// ============================
-// 地図初期化
-// ============================
-function initMap() {
-
-    // 地図を作成
-    map = L.map("map").setView([36.2, 138], 5);
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
-
-    // マーカー管理レイヤー
-    markerLayer = L.layerGroup().addTo(map);
-}
-// ============================
-// マップ移動
-// ============================
-
-function moveToLocation(lat, lng, zoom = 7) {
+function moveToLocation(latitude, longitude, zoom = 7) {
     if (!map) return;
-    map.setView([lat, lng], zoom);
+    map.setView([latitude, longitude], zoom);
 }
 
-// ============================
-// アイコン生成
-// ============================
-function getIconByMagnitude(mag) {
-
-    const m = parseFloat(mag);
-
-    let color = "green";
-
-    if (m >= 7) color = "purple";
-    else if (m >= 6) color = "red";
-    else if (m >= 5) color = "orange";
-    else if (m >= 4) color = "yellow";
-
-    return L.icon({
-        iconUrl: `https://maps.gstatic.com/mapfiles/ms2/micons/${color}-dot.png`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 32],
-        popupAnchor: [0, -32]
-    });
-}
-
-// ============================
-// 既存の円を削除
-// ============================
-
-function highlightLocation(lat, lng) {
-
-    // ===========================
-    // 前のアニメーション停止
-    // ===========================
-    if (highlightAnimation) {
-        clearInterval(highlightAnimation);
-        highlightAnimation = null;
+function clearHighlight() {
+    if (highlightAnimationFrame) {
+        cancelAnimationFrame(highlightAnimationFrame);
+        highlightAnimationFrame = undefined;
     }
 
-    // ===========================
-    // 前の波紋削除
-    // ===========================
-    if (highlightCircle) {
+    if (highlightCircle && map) {
         map.removeLayer(highlightCircle);
-        highlightCircle = null;
+        highlightCircle = undefined;
     }
-
-    // 波紋を開始
-    startWave(lat, lng);
 }
 
-function startWave(lat, lng) {
+function highlightLocation(latitude, longitude) {
+    if (!map || typeof L === "undefined") return;
 
-    let radius = 5000;
-    let opacity = 0.35;
+    clearHighlight();
 
-    highlightCircle = L.circle([lat, lng], {
-        radius: radius,
-        color: "red",
-        fillColor: "red",
-        fillOpacity: opacity,
+    highlightCircle = L.circle([latitude, longitude], {
+        radius: 5000,
+        color: "#dc2626",
+        fillColor: "#dc2626",
+        fillOpacity: 0.3,
+        opacity: 0.55,
         weight: 2
     }).addTo(map);
 
-    highlightAnimation = setInterval(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        window.setTimeout(clearHighlight, 800);
+        return;
+    }
 
-        radius += 2000;
-        opacity -= 0.01;
+    const startedAt = performance.now();
+    const duration = 950;
 
-        highlightCircle.setRadius(radius);
+    function animate(now) {
+        const progress = Math.min((now - startedAt) / duration, 1);
+        const opacity = 1 - progress;
 
+        if (!highlightCircle) return;
+
+        highlightCircle.setRadius(5000 + 42000 * progress);
         highlightCircle.setStyle({
-            fillOpacity: Math.max(opacity, 0),
-            opacity: Math.max(opacity, 0)
+            fillOpacity: 0.3 * opacity,
+            opacity: 0.55 * opacity
         });
 
-        // 波紋が消えたらもう一度最初から
-        if (opacity <= 0) {
-
-            map.removeLayer(highlightCircle);
-
-            radius = 5000;
-            opacity = 0.35;
-
-            highlightCircle = L.circle([lat, lng], {
-                radius: radius,
-                color: "red",
-                fillColor: "red",
-                fillOpacity: opacity,
-                weight: 2
-            }).addTo(map);
-
+        if (progress < 1) {
+            highlightAnimationFrame = requestAnimationFrame(animate);
+        } else {
+            clearHighlight();
         }
-    }, 40);
+    }
+
+    highlightAnimationFrame = requestAnimationFrame(animate);
 }
-// ============================
-// 起動
-// ============================
+
 initMap();

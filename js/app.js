@@ -1,96 +1,110 @@
-function formatDateTime(date) {
+const AUTO_REFRESH_INTERVAL = 60_000;
 
-    const yyyy = date.getFullYear();
-    const mm = String(date.getMonth() + 1).padStart(2, "0");
-    const dd = String(date.getDate()).padStart(2, "0");
+let activeRequest;
+let requestSequence = 0;
+let lastSuccessfulUpdate;
 
-    const hh = String(date.getHours()).padStart(2, "0");
-    const mi = String(date.getMinutes()).padStart(2, "0");
-    const ss = String(date.getSeconds()).padStart(2, "0");
-
-    return {
-        date: `${yyyy}/${mm}/${dd}`,
-        time: `${hh}:${mi}:${ss}`
-    };
-}
-
-// ==========================
-// 現在時刻（毎秒更新）
-// ==========================
 function updateClock() {
-
-    const now = new Date();
-    const dt = formatDateTime(now);
-
-    document.getElementById("current-date").textContent = dt.date;
-    document.getElementById("current-time").textContent = dt.time;
-
+    const current = formatDateTime(new Date());
+    document.getElementById("current-date").textContent = current.date;
+    document.getElementById("current-time").textContent = current.time;
 }
 
-// ==========================
-// 最終更新時刻
-// ==========================
-function updateLastUpdateTime() {
-
-    const now = new Date();
-    const dt = formatDateTime(now);
-
-    document.getElementById("last-update-date").textContent = dt.date;
-    document.getElementById("last-update-time").textContent = dt.time;
-
+function updateLastUpdateTime(date) {
+    const updated = formatDateTime(date);
+    document.getElementById("last-update-date").textContent = updated.date;
+    document.getElementById("last-update-time").textContent = updated.time;
 }
 
-// ==========================
-// 時計開始
-// ==========================
-updateClock();
-updateLastUpdateTime();
-setInterval(updateClock, 1000);
+function setLoading(isLoading) {
+    const button = document.getElementById("refresh-button");
+    const list = document.getElementById("earthquake-list");
 
-// ==========================
-// 地震情報更新
-// ==========================
-async function reloadEarthquake() {
-    
-    const statusBar = document.getElementById("status-bar");
-    
-    statusBar.textContent = "🔄 地震情報を更新しています...";
+    button.disabled = isLoading;
+    button.textContent = isLoading ? "更新中…" : "最新情報に更新";
+    list.setAttribute("aria-busy", String(isLoading));
+}
+
+async function reloadEarthquake({ silent = false } = {}) {
+    activeRequest?.abort();
+    activeRequest = new AbortController();
+
+    const currentRequest = ++requestSequence;
+    setLoading(true);
+
+    if (!silent) {
+        updateStatusBar(null, null, { loading: true });
+    }
 
     try {
+        const [earthquakeResult, tsunamiResult] = await Promise.allSettled([
+            fetchEarthquakeData(activeRequest.signal),
+            fetchTsunamiData(activeRequest.signal)
+        ]);
 
-        const data = await fetchEarthquakeData();
-        console.log(data[0].earthquake.time);
-        updateStatusBar(data);
-        renderEarthquakeList(data);
-        addMarkers(data);
+        if (currentRequest !== requestSequence || activeRequest.signal.aborted) return;
 
-        updateLastUpdateTime();
+        const earthquakeSucceeded = earthquakeResult.status === "fulfilled";
+        const tsunamiSucceeded = tsunamiResult.status === "fulfilled";
+        const tsunamiReports = tsunamiSucceeded ? tsunamiResult.value : null;
 
-    } catch (error) {
+        if (earthquakeSucceeded) {
+            const data = deduplicateEarthquakes(earthquakeResult.value);
+            const visibleData = data.slice(0, 20);
 
-        console.error(error);
+            updateStatusBar(data, tsunamiReports, {
+                tsunamiError: !tsunamiSucceeded
+            });
+            renderEarthquakeList(visibleData);
+            addMarkers(visibleData);
 
-        statusBar.textContent = "❌ 地震情報の取得に失敗しました。";
+            lastSuccessfulUpdate = new Date();
+            updateLastUpdateTime(lastSuccessfulUpdate);
+            document.getElementById("data-summary").textContent =
+                `最新の地震情報を${visibleData.length}件表示`;
+        } else {
+            updateStatusBar(null, tsunamiReports, {
+                earthquakeError: true,
+                tsunamiError: !tsunamiSucceeded
+            });
 
+            if (!lastSuccessfulUpdate) {
+                showListMessage("地震情報を取得できませんでした");
+                document.getElementById("data-summary").textContent =
+                    "情報を取得できませんでした";
+            } else {
+                document.getElementById("data-summary").textContent =
+                    "前回取得した情報を表示";
+            }
+        }
+    } finally {
+        if (currentRequest === requestSequence) {
+            setLoading(false);
+        }
     }
 }
 
-// ==========================
-// アプリ起動
-// ==========================
-async function startApp() {
+function refreshWhenVisible() {
+    if (document.hidden) return;
 
-    await reloadEarthquake();
+    const elapsed = lastSuccessfulUpdate
+        ? Date.now() - lastSuccessfulUpdate.getTime()
+        : AUTO_REFRESH_INTERVAL;
 
+    if (elapsed >= AUTO_REFRESH_INTERVAL) {
+        reloadEarthquake({ silent: true });
+    }
 }
 
-// 起動
-startApp();
+updateClock();
+updateStatusBar(null, null, { loading: true });
+window.setInterval(updateClock, 1000);
+window.setInterval(refreshWhenVisible, AUTO_REFRESH_INTERVAL);
 
-// ==========================
-// 更新ボタン
-// ==========================
-document.getElementById("refresh-button")?.addEventListener("click", async () => {
-    await reloadEarthquake();
-    updateLastUpdateTime();
-});
+document.addEventListener("visibilitychange", refreshWhenVisible);
+window.addEventListener("online", () => reloadEarthquake());
+document
+    .getElementById("refresh-button")
+    .addEventListener("click", () => reloadEarthquake());
+
+reloadEarthquake({ silent: true });
