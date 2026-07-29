@@ -573,7 +573,8 @@ function scrollToCard(id) {
     const card = earthquakeCards.get(String(id));
     if (!card) return;
 
-    const list = document.getElementById("earthquake-list");
+    const list = document.getElementById("feed-scroll");
+    const earthquakeList = document.getElementById("earthquake-list");
     const listRect = list.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
     const centeredTop =
@@ -581,9 +582,17 @@ function scrollToCard(id) {
         cardRect.top -
         listRect.top -
         (list.clientHeight - cardRect.height) / 2;
+    const earthquakeListBottom =
+        list.scrollTop +
+        earthquakeList.getBoundingClientRect().bottom -
+        listRect.top;
+    const maxCardScroll = Math.max(
+        0,
+        earthquakeListBottom - list.clientHeight
+    );
 
     list.scrollTo({
-        top: Math.max(0, centeredTop),
+        top: Math.min(Math.max(0, centeredTop), maxCardScroll),
         behavior: preferredScrollBehavior(),
     });
     selectCard(card);

@@ -58,25 +58,22 @@ function createPopupContent(earthquake, displayNumber) {
     const wrapper = document.createElement("div");
     const index = document.createElement("span");
     const title = document.createElement("strong");
-    const magnitude = document.createElement("span");
-    const scale = document.createElement("span");
-    const depth = document.createElement("span");
-    const time = document.createElement("span");
+    const meta = document.createElement("span");
+    const magnitude =
+        Number(hypocenter.magnitude) >= 0 ? hypocenter.magnitude : "不明";
+    const depth =
+        Number(hypocenter.depth) > 0
+            ? `${hypocenter.depth} km`
+            : "深さ不明";
 
     wrapper.className = "popup-content";
     index.className = "popup-index";
     index.textContent = `地震カード #${String(displayNumber).padStart(2, "0")}`;
     title.textContent = hypocenter.name || "震源地不明";
-    magnitude.textContent =
-        `マグニチュード ${Number(hypocenter.magnitude) >= 0 ? hypocenter.magnitude : "不明"}`;
-    scale.textContent = `最大震度 ${scaleToString(quake.maxScale)}`;
-    depth.textContent =
-        Number(hypocenter.depth) > 0
-            ? `深さ ${hypocenter.depth} km`
-            : "深さ 不明";
-    time.textContent = formatTimeNoSeconds(quake.time);
+    meta.textContent =
+        `震度 ${scaleToString(quake.maxScale)} / M${magnitude} / ${depth}`;
 
-    wrapper.append(index, title, magnitude, scale, depth, time);
+    wrapper.append(index, title, meta);
     return wrapper;
 }
 
@@ -102,7 +99,12 @@ function addMarkers(earthquakes) {
             alt: markerLabel
         })
             .addTo(markerLayer)
-            .bindPopup(createPopupContent(earthquake, displayNumber));
+            .bindPopup(createPopupContent(earthquake, displayNumber), {
+                className: "quake-popup",
+                maxWidth: 210,
+                minWidth: 0,
+                autoPanPadding: [8, 8]
+            });
 
         if (earthquake.id != null) {
             earthquakeMarkers.set(String(earthquake.id), marker);

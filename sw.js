@@ -1,14 +1,14 @@
-const CACHE_NAME = "quake-watch-v10";
+const CACHE_NAME = "quake-watch-v12";
 const APP_SHELL = [
     "./",
     "./index.html",
-    "./css/style.css",
+    "./css/style.css?v=12",
     "./js/utils.js",
     "./js/api.js",
-    "./js/map.js",
+    "./js/map.js?v=12",
     "./js/shelters.js",
     "./js/notifications.js",
-    "./js/ui.js",
+    "./js/ui.js?v=12",
     "./js/app.js",
     "./assets/quake-mark.svg",
     "./assets/quake-mark-180.png",
