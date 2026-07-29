@@ -17,7 +17,7 @@
     <link rel="icon" href="assets/quake-mark.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/quake-mark-180.png">
     <meta name="apple-mobile-web-app-title" content="QUAKE WATCH">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=12">
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -125,43 +125,45 @@
                     <span>01–25</span>
                     カードを選ぶと、対応する番号の震源を地図で表示します
                 </p>
-                <div id="earthquake-list" aria-busy="true"></div>
+                <div id="feed-scroll" class="feed-scroll">
+                    <div id="earthquake-list" aria-busy="true"></div>
+
+                    <footer class="app-footer">
+                        <p>情報は必ず気象庁・自治体の発表とあわせて確認してください。</p>
+                    </footer>
+
+                    <details class="safety-panel">
+                        <summary class="safety-summary">
+                            <h2 id="safety-title">防災関連リンク</h2>
+                        </summary>
+                        <div class="safety-actions">
+                            <button id="notification-button" class="safety-card" type="button">
+                                <span class="safety-icon" aria-hidden="true">◉</span>
+                                <span>
+                                    <strong>強い地震を通知</strong>
+                                    <small id="notification-status">タップして有効化</small>
+                                </span>
+                            </button>
+                            <a class="safety-card" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map"
+                               target="_blank" rel="noopener noreferrer">
+                                <span class="safety-icon" aria-hidden="true">震</span>
+                                <span><strong>気象庁の最新情報</strong><small>地震・津波の公式発表</small></span>
+                            </a>
+                            <a class="safety-card" href="https://web1.gsi.go.jp/bousaichiri/hinanbasho.html"
+                               target="_blank" rel="noopener noreferrer">
+                                <span class="safety-icon" aria-hidden="true">避</span>
+                                <span><strong>指定緊急避難場所</strong><small>国土地理院の公式データ</small></span>
+                            </a>
+                            <a class="safety-card" href="https://www.bousai.go.jp/taisaku/hisaisyagyousei/seido.html"
+                               target="_blank" rel="noopener noreferrer">
+                                <span class="safety-icon" aria-hidden="true">支</span>
+                                <span><strong>被災者支援制度</strong><small>住まい・生活再建の案内</small></span>
+                            </a>
+                        </div>
+                    </details>
+                </div>
             </section>
         </div>
-
-        <details class="panel safety-panel">
-            <summary class="safety-summary">
-                <h2 id="safety-title">今すぐ使える防災機能</h2>
-            </summary>
-            <div class="safety-actions">
-                <button id="notification-button" class="safety-card" type="button">
-                    <span class="safety-icon" aria-hidden="true">◉</span>
-                    <span>
-                        <strong>強い地震を通知</strong>
-                        <small id="notification-status">タップして有効化</small>
-                    </span>
-                </button>
-                <a class="safety-card" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map"
-                   target="_blank" rel="noopener noreferrer">
-                    <span class="safety-icon" aria-hidden="true">震</span>
-                    <span><strong>気象庁の最新情報</strong><small>地震・津波の公式発表</small></span>
-                </a>
-                <a class="safety-card" href="https://web1.gsi.go.jp/bousaichiri/hinanbasho.html"
-                   target="_blank" rel="noopener noreferrer">
-                    <span class="safety-icon" aria-hidden="true">避</span>
-                    <span><strong>指定緊急避難場所</strong><small>国土地理院の公式データ</small></span>
-                </a>
-                <a class="safety-card" href="https://www.bousai.go.jp/taisaku/hisaisyagyousei/seido.html"
-                   target="_blank" rel="noopener noreferrer">
-                    <span class="safety-icon" aria-hidden="true">支</span>
-                    <span><strong>被災者支援制度</strong><small>住まい・生活再建の案内</small></span>
-                </a>
-            </div>
-        </details>
-
-        <footer class="app-footer">
-            <p>情報は必ず気象庁・自治体の発表とあわせて確認してください。</p>
-        </footer>
     </main>
 
     <script
@@ -171,10 +173,10 @@
     ></script>
     <script src="js/utils.js"></script>
     <script src="js/api.js"></script>
-    <script src="js/map.js"></script>
+    <script src="js/map.js?v=12"></script>
     <script src="js/shelters.js"></script>
     <script src="js/notifications.js"></script>
-    <script src="js/ui.js"></script>
+    <script src="js/ui.js?v=12"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
