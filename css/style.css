@@ -1567,8 +1567,8 @@ details.safety-panel {
     }
 
     .feed-scroll {
-        max-height: clamp(190px, 28vh, 240px);
-        max-height: clamp(190px, 28svh, 240px);
+        max-height: clamp(230px, 34vh, 300px);
+        max-height: clamp(230px, 34svh, 300px);
     }
 
     #earthquake-list {
